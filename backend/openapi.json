@@ -1,0 +1,804 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "VeriNews API",
+    "description": "Stage 1 foundation. AI services are explicitly unavailable.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verify": {
+      "post": {
+        "summary": "Verify",
+        "operationId": "verify_api_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Claim": {
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Claim Id"
+          },
+          "claim_text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Claim Text"
+          },
+          "original_text_span": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Original Text Span"
+          },
+          "start_offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start Offset"
+          },
+          "end_offset": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "End Offset"
+          },
+          "claim_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "claim_id",
+          "claim_text",
+          "original_text_span",
+          "start_offset",
+          "end_offset"
+        ],
+        "title": "Claim"
+      },
+      "ClaimResult": {
+        "properties": {
+          "claim": {
+            "$ref": "#/components/schemas/Claim"
+          },
+          "content_based": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ContentCompleted"
+              },
+              {
+                "$ref": "#/components/schemas/ContentUnavailable"
+              }
+            ],
+            "title": "Content Based",
+            "discriminator": {
+              "propertyName": "status",
+              "mapping": {
+                "completed": "#/components/schemas/ContentCompleted",
+                "unavailable": "#/components/schemas/ContentUnavailable"
+              }
+            }
+          },
+          "evidence_based": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceCompleted"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceUnavailable"
+              }
+            ],
+            "title": "Evidence Based",
+            "discriminator": {
+              "propertyName": "status",
+              "mapping": {
+                "completed": "#/components/schemas/EvidenceCompleted",
+                "unavailable": "#/components/schemas/EvidenceUnavailable"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "claim",
+          "content_based",
+          "evidence_based"
+        ],
+        "title": "ClaimResult"
+      },
+      "ComponentStatus": {
+        "properties": {
+          "component": {
+            "type": "string",
+            "enum": [
+              "extraction",
+              "classification",
+              "discovery",
+              "retrieval",
+              "nli"
+            ],
+            "title": "Component"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "component",
+          "status",
+          "message"
+        ],
+        "title": "ComponentStatus"
+      },
+      "ContentCompleted": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "completed",
+            "title": "Status",
+            "default": "completed"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "TRUE",
+              "FALSE"
+            ],
+            "title": "Verdict"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "decision_margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Margin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "explanation"
+        ],
+        "title": "ContentCompleted"
+      },
+      "ContentUnavailable": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "unavailable",
+            "title": "Status",
+            "default": "unavailable"
+          },
+          "verdict": {
+            "type": "null",
+            "title": "Verdict"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason_code",
+          "explanation"
+        ],
+        "title": "ContentUnavailable"
+      },
+      "ContextChecks": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "not_performed",
+            "title": "Status",
+            "default": "not_performed"
+          },
+          "article_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article Url"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "publication_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publication Date"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "source_consistency": {
+            "type": "string",
+            "const": "not_checked",
+            "title": "Source Consistency",
+            "default": "not_checked"
+          },
+          "url_safety": {
+            "type": "string",
+            "const": "not_checked",
+            "title": "Url Safety",
+            "default": "not_checked"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "Metadata, source consistency and URL reputation checks are not implemented in Stage 1."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "article_url"
+        ],
+        "title": "ContextChecks"
+      },
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Fields"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorDetail"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "EvidenceCompleted": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "completed",
+            "title": "Status",
+            "default": "completed"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "TRUE",
+              "FALSE",
+              "Unable to Verify"
+            ],
+            "title": "Verdict"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/EvidencePassage"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Passages"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "explanation",
+          "reason_code"
+        ],
+        "title": "EvidenceCompleted"
+      },
+      "EvidencePassage": {
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "title": "Evidence Id"
+          },
+          "passage_text": {
+            "type": "string",
+            "title": "Passage Text"
+          },
+          "source_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Title"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "original_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Url"
+          },
+          "publication_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publication Date"
+          },
+          "retrieval_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieval Date"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "supporting",
+              "contradicting",
+              "inconclusive"
+            ],
+            "title": "Relationship"
+          },
+          "bm25_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bm25 Score"
+          },
+          "nli_scores": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NLIScores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "evidence_id",
+          "passage_text",
+          "source_title",
+          "publisher",
+          "original_url",
+          "publication_date",
+          "retrieval_date",
+          "relationship"
+        ],
+        "title": "EvidencePassage"
+      },
+      "EvidenceUnavailable": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "unavailable",
+            "title": "Status",
+            "default": "unavailable"
+          },
+          "verdict": {
+            "type": "null",
+            "title": "Verdict"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/EvidencePassage"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Passages"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "explanation",
+          "reason_code"
+        ],
+        "title": "EvidenceUnavailable"
+      },
+      "ExtractionResult": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "ExtractionResult"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          },
+          "stage": {
+            "type": "integer",
+            "const": 1,
+            "title": "Stage",
+            "default": 1
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentStatus"
+            },
+            "type": "array",
+            "title": "Components"
+          },
+          "max_text_length": {
+            "type": "integer",
+            "title": "Max Text Length",
+            "default": 20000
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "components"
+        ],
+        "title": "HealthResponse"
+      },
+      "NLIScores": {
+        "properties": {
+          "entailment": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Entailment"
+          },
+          "contradiction": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Contradiction"
+          },
+          "neutral": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Neutral"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entailment",
+          "contradiction",
+          "neutral"
+        ],
+        "title": "NLIScores"
+      },
+      "VerificationRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "article_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "VerificationRequest"
+      },
+      "VerificationResponse": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "mode": {
+            "type": "string",
+            "const": "live",
+            "title": "Mode",
+            "default": "live"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "partial",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "original_text": {
+            "type": "string",
+            "title": "Original Text"
+          },
+          "extraction": {
+            "$ref": "#/components/schemas/ExtractionResult"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimResult"
+            },
+            "type": "array",
+            "title": "Claims"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentStatus"
+            },
+            "type": "array",
+            "title": "Components"
+          },
+          "context": {
+            "$ref": "#/components/schemas/ContextChecks"
+          },
+          "processing_time_ms": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Processing Time Ms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "created_at",
+          "status",
+          "original_text",
+          "extraction",
+          "claims",
+          "components",
+          "context",
+          "processing_time_ms"
+        ],
+        "title": "VerificationResponse"
+      }
+    }
+  }
+}
